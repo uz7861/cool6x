@@ -7,6 +7,11 @@
   <meta name="theme-color" content="#08080d" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%237c5cff'/%3E%3Cpath d='M25 19l21 13-21 13z' fill='white'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="assets/css/style.css" />
+  <style>
+    html.gate-pending body { visibility: hidden; }
+    html.gate-locked body { overflow: hidden; }
+  </style>
+  <script src="assets/js/gate.js"></script>
 </head>
 <body class="player">
   <header class="playbar">
