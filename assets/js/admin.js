@@ -27,7 +27,9 @@
       if (!parsed || typeof parsed !== "object") return blankStore();
 
       return {
-        password: typeof parsed.password === "string" && parsed.password ? parsed.password : DEFAULT_PASSWORD,
+        /* One password for the whole site. A saved copy in one browser must
+           not change it for everybody else. */
+        password: DEFAULT_PASSWORD,
         lockdown: Boolean(parsed.lockdown),
         announcement: typeof parsed.announcement === "string" ? parsed.announcement : "",
         games: Array.isArray(parsed.games) ? parsed.games.filter((g) => g && g.id && g.title) : [],
@@ -398,12 +400,8 @@
 
         '<section class="admin-card">' +
           "<h3>Admin password</h3>" +
-          "<p>Used for the sign-in prompt and the shutdown screen.</p>" +
-          '<div class="admin-grid-2">' +
-            '<input class="admin-input" id="adm-pass" type="password" placeholder="New password" autocomplete="new-password" />' +
-            '<button class="btn btn-ghost btn-sm" type="button" data-save-pass>Update password</button>' +
-          "</div>" +
-          '<p class="admin-hint" data-pass-note hidden></p>' +
+          "<p>One password for the whole site. Every visitor uses the same one.</p>" +
+          '<p class="admin-hint">It is set in <code>assets/js/admin.js</code> and cannot be changed from this panel.</p>' +
         "</section>" +
 
         '<section class="admin-card">' +
@@ -563,32 +561,6 @@
       store.announcement = value;
       writeStore(store);
       paintBanner();
-    });
-
-    panelEl.querySelector("[data-save-pass]").addEventListener("click", async () => {
-      const input = panelEl.querySelector("#adm-pass");
-      const note = panelEl.querySelector("[data-pass-note]");
-      const value = input.value.trim();
-
-      note.hidden = false;
-
-      if (value.length < 4) {
-        note.textContent = "Use at least 4 characters.";
-        return;
-      }
-
-      const confirmed = await askConfirm({
-        icon: "🔑",
-        title: "Change the admin password?",
-        message: "The new password will be needed from the next sign-in, and the current one will stop working.",
-        confirmLabel: "Yes, change it",
-      });
-      if (!confirmed) return;
-
-      store.password = value;
-      writeStore(store);
-      input.value = "";
-      note.textContent = "Password updated.";
     });
 
     panelEl.addEventListener("click", async (event) => {
