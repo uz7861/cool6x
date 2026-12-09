@@ -815,6 +815,7 @@ html.is-locked body {
 .site-banner {
   margin-top: 16px;
   padding: 10px 14px;
+  text-align: center;
   border: 1px solid rgba(124, 92, 255, 0.4);
   border-radius: 12px;
   background: rgba(124, 92, 255, 0.12);
