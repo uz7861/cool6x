@@ -79,44 +79,92 @@
     holder.textContent = text ? "📣 " + text : "";
   }
 
-  /* ---- shutdown screen ------------------------------------------------ */
-  function mountLock() {
-    const lock = document.createElement("div");
-    lock.className = "admin-lock";
-    lock.innerHTML =
-      '<form class="admin-lock-card" autocomplete="off">' +
-        '<div class="admin-lock-icon" aria-hidden="true">🔒</div>' +
-        "<h1>Site is shut down</h1>" +
-        "<p>An admin has locked Cool6x. Enter the admin password to get back in.</p>" +
-        '<input class="admin-input" type="password" name="pw" placeholder="Admin password" aria-label="Admin password" autocomplete="current-password" />' +
-        '<p class="admin-lock-error" role="alert" hidden>Wrong password — try again.</p>' +
-        '<button class="btn btn-primary" type="submit">Unlock</button>' +
-      "</form>";
+  /* ---- site password switch ------------------------------------------- */
+  /* gate.json in the repo decides this for every visitor. The panel writes
+     that file with a GitHub token the admin saves in this browser once. */
+  const GH_REPO = "uz7861/cool6x";
+  const GH_BRANCH = "main";
+  const TOKEN_KEY = "cool6x.gh.token";
+  const GH_API = "https://api.github.com/repos/" + GH_REPO + "/contents/gate.json";
 
-    document.body.appendChild(lock);
-    document.documentElement.classList.add("is-locked");
+  /* null = not known yet, true = password screen on, false = site open */
+  let gateOn = null;
 
-    const form = lock.querySelector("form");
-    const input = lock.querySelector("input");
-    const error = lock.querySelector(".admin-lock-error");
+  function readToken() {
+    try {
+      return localStorage.getItem(TOKEN_KEY) || "";
+    } catch {
+      return "";
+    }
+  }
 
-    form.addEventListener("submit", (event) => {
-      event.preventDefault();
+  function saveToken(token) {
+    try {
+      localStorage.setItem(TOKEN_KEY, token);
+      return true;
+    } catch {
+      return false;
+    }
+  }
 
-      if (input.value === store.password) {
-        document.documentElement.classList.remove("is-locked");
-        lock.remove();
-        return;
-      }
+  function readGate() {
+    return fetch("gate.json?cb=" + Date.now(), { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((cfg) => {
+        gateOn = cfg ? !!(cfg.enabled !== false && cfg.sha256) : null;
+        return gateOn;
+      })
+      .catch(() => {
+        gateOn = null;
+        return null;
+      });
+  }
 
-      error.hidden = false;
-      input.value = "";
-      input.focus();
-      lock.classList.add("is-shaking");
-      setTimeout(() => lock.classList.remove("is-shaking"), 400);
-    });
+  const encodeB64 = (text) => btoa(unescape(encodeURIComponent(text)));
+  const decodeB64 = (text) => decodeURIComponent(escape(atob(String(text).replace(/\s/g, ""))));
 
-    setTimeout(() => input.focus(), 60);
+  function ghHeaders() {
+    return {
+      Authorization: "Bearer " + readToken(),
+      Accept: "application/vnd.github+json",
+      "Content-Type": "application/json",
+    };
+  }
+
+  function writeGate(enabled) {
+    if (!readToken()) return Promise.reject(new Error("Save a GitHub token first."));
+
+    return fetch(GH_API + "?ref=" + GH_BRANCH, { headers: ghHeaders() })
+      .then((res) => {
+        if (res.status === 401 || res.status === 403) {
+          throw new Error("The token was refused. It needs Contents: read and write on this repo.");
+        }
+        if (!res.ok) throw new Error("GitHub did not answer (" + res.status + ").");
+        return res.json();
+      })
+      .then((file) => {
+        const cfg = JSON.parse(decodeB64(file.content));
+        cfg.enabled = !!enabled;
+
+        return fetch(GH_API, {
+          method: "PUT",
+          headers: ghHeaders(),
+          body: JSON.stringify({
+            message: enabled ? "Turn the entry password on" : "Turn the entry password off",
+            content: encodeB64(JSON.stringify(cfg, null, 2) + "\n"),
+            sha: file.sha,
+            branch: GH_BRANCH,
+          }),
+        });
+      })
+      .then((res) => {
+        if (res.status === 401 || res.status === 403) {
+          throw new Error("The token was refused. It needs Contents: read and write on this repo.");
+        }
+        if (!res.ok) throw new Error("GitHub did not save the change (" + res.status + ").");
+        gateOn = !!enabled;
+        return true;
+      });
   }
 
   /* ---- password prompt for the header button -------------------------- */
@@ -297,16 +345,20 @@
   function paintAdminState() {
     if (!panelEl) return;
 
-    const toggle = panelEl.querySelector("#adm-lock");
+    const gateSwitch = panelEl.querySelector("#adm-gate");
     const status = panelEl.querySelector("#adm-status");
     const notice = panelEl.querySelector("#adm-notice");
 
-    toggle.checked = store.lockdown;
-    notice.value = store.announcement;
-    status.textContent = store.lockdown
-      ? "Site is shut down — visitors see the password screen."
-      : "Site is live — anyone can browse.";
-    status.className = "admin-status" + (store.lockdown ? " is-off" : " is-live");
+    if (gateSwitch) gateSwitch.checked = gateOn === true;
+    if (notice) notice.value = store.announcement;
+
+    if (status) {
+      const on = gateOn === true;
+      status.textContent = on
+        ? "Password screen is on — every visitor must enter the password."
+        : "Site is open — anyone can browse.";
+      status.className = "admin-status" + (on ? " is-off" : " is-live");
+    }
 
     renderGameList();
   }
@@ -352,12 +404,18 @@
         '<section class="admin-card">' +
           '<div class="admin-row">' +
             "<div>" +
-              "<h3>Shutdown website</h3>" +
-              "<p>While this is on, every visitor gets a password screen and only admins get through. The password is asked again on every page load and every time admin is opened.</p>" +
+              "<h3>Password to enter</h3>" +
+              "<p>While this is on, every visitor must enter the password before the site opens. Off means the site opens straight away.</p>" +
             "</div>" +
-            '<label class="switch"><input type="checkbox" id="adm-lock" aria-label="Shut down the website" /><span></span></label>' +
+            '<label class="switch"><input type="checkbox" id="adm-gate" aria-label="Ask every visitor for the password" /><span></span></label>' +
           "</div>" +
-          '<p class="admin-hint">Stored in this browser only — site data being cleared (or another device) bypasses it.</p>' +
+          '<p class="admin-hint" data-gate-msg>Checking the switch…</p>' +
+          '<p class="admin-hint">This switch changes the site for everyone. It needs a GitHub token saved in this browser once. ' +
+            '<a href="https://github.com/settings/tokens/new?description=Cool6x%20admin&scopes=repo" target="_blank" rel="noopener">Create a token</a> ' +
+            "for <code>" + GH_REPO + "</code> with the repo scope, then paste it below.</p>" +
+          '<label class="admin-label" for="adm-token">GitHub token</label>' +
+          '<input class="admin-input" id="adm-token" type="password" placeholder="github_pat_…" autocomplete="off" spellcheck="false" />' +
+          '<div class="admin-actions"><button class="btn btn-ghost btn-sm" type="button" data-save-token>Save token</button></div>' +
         "</section>" +
 
         '<section class="admin-card">' +
@@ -522,16 +580,33 @@
       paintAdminState();
     });
 
-    panelEl.querySelector("#adm-lock").addEventListener("change", async (event) => {
+    const gateMsg = panelEl.querySelector("[data-gate-msg]");
+    const setGateMsg = (text, bad) => {
+      gateMsg.textContent = text;
+      gateMsg.style.color = bad ? "#ff8fa8" : "";
+    };
+
+    readGate().then((on) => {
+      paintAdminState();
+      if (on === null) {
+        setGateMsg("Could not read the setting. Check your internet connection.", true);
+      } else if (on) {
+        setGateMsg("On for everyone. Every visitor must enter the password.", false);
+      } else {
+        setGateMsg("Off for everyone. The site opens straight away.", false);
+      }
+    });
+
+    panelEl.querySelector("#adm-gate").addEventListener("change", async (event) => {
       const wanted = event.target.checked;
 
       const confirmed = await askConfirm({
         icon: wanted ? "🔒" : "🔓",
-        title: wanted ? "Shut down the website?" : "Bring the website back up?",
+        title: wanted ? "Ask every visitor for the password?" : "Open the site for everyone?",
         message: wanted
-          ? "Visitors will see the password screen and only admins will get in."
-          : "Everyone will be able to browse the library again.",
-        confirmLabel: wanted ? "Yes, shut it down" : "Yes, bring it back",
+          ? "Every visitor will have to type the password before the games show."
+          : "Every visitor will go straight to the games again.",
+        confirmLabel: wanted ? "Yes, turn it on" : "Yes, turn it off",
       });
 
       if (!confirmed) {
@@ -539,9 +614,28 @@
         return;
       }
 
-      store.lockdown = wanted;
-      writeStore(store);
+      event.target.disabled = true;
+      setGateMsg("Saving for everyone…", false);
+
+      try {
+        await writeGate(wanted);
+        setGateMsg(wanted ? "Saved. Visitors get the password screen in about a minute." : "Saved. The site opens for everyone in about a minute.", false);
+      } catch (err) {
+        setGateMsg(err.message || "That did not save.", true);
+      }
+
+      event.target.disabled = false;
       paintAdminState();
+    });
+
+    panelEl.querySelector("[data-save-token]").addEventListener("click", () => {
+      const input = panelEl.querySelector("#adm-token");
+      const token = input.value.trim();
+      if (!token) return setGateMsg("Paste a GitHub token first.", true);
+
+      input.value = "";
+      const saved = saveToken(token);
+      setGateMsg(saved ? "Token saved in this browser." : "This browser will not save the token.", !saved);
     });
 
     panelEl.querySelector("[data-save-notice]").addEventListener("click", async () => {
@@ -658,7 +752,6 @@
   }
 
   /* ---- boot ----------------------------------------------------------- */
-  if (store.lockdown) mountLock();
   paintBanner();
 
   const adminBtn = document.getElementById("admin-btn");
