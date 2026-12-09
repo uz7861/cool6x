@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
+  <title>Subway Surfers</title>
+  <base href="https://cdn.jsdelivr.net/gh/bubbls/subwaysurfersmerge/" />
+  <link rel="icon" href="img/FirstAvatar.png" />
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      overflow: hidden;
+      background: #07070d;
+      color: #fff;
+      font-family: "Segoe UI", system-ui, sans-serif;
+    }
+
+    .boot {
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+      display: grid;
+      place-content: center;
+      justify-items: center;
+      gap: 16px;
+      text-align: center;
+      background:
+        radial-gradient(70% 55% at 50% 10%, rgba(242, 178, 26, 0.18), transparent 70%),
+        linear-gradient(180deg, #12121a, #07070d 70%);
+      transition: opacity 0.3s;
+    }
+
+    .boot.hide {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .title {
+      margin: 0;
+      font-size: clamp(1.7rem, 6.5vw, 2.8rem);
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      text-transform: uppercase;
+    }
+
+    .title span {
+      color: #f2b21a;
+    }
+
+    .bar {
+      width: min(300px, 60vw);
+      height: 6px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.14);
+      overflow: hidden;
+    }
+
+    .bar i {
+      display: block;
+      width: 40%;
+      height: 100%;
+      border-radius: 99px;
+      background: linear-gradient(90deg, #f2b21a, #ff6a2b);
+      animation: slide 1.1s ease-in-out infinite;
+    }
+
+    @keyframes slide {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(260%); }
+    }
+
+    .hint {
+      margin: 0;
+      font-size: 0.78rem;
+      letter-spacing: 0.04em;
+      color: #8b90a6;
+    }
+  </style>
+</head>
+<body>
+  <div class="boot" id="boot">
+    <p class="title">Subway <span>Surfers</span></p>
+    <div class="bar"><i></i></div>
+    <p class="hint" id="hint">Downloading about 35 MB…</p>
+  </div>
+
+  <script src="4399.sf.js"></script>
+  <script>
+    window.config = {
+      loader: "unity",
+      debug: false,
+      maxRatio: 16 / 9,
+      minRatio: 9 / 16,
+      title: "Subway Surfers",
+      unityVersion: "2019.4.18f1",
+      unityWebglBuildUrl: "Houston.json",
+      fileSize: 35,
+      cachedDecompressedFileSizes: {
+        "Houston.asm.code.unityweb": 9284927,
+        "Houston.asm.framework.unityweb": 88106,
+        "Houston.asm.memory.unityweb": 1003567,
+        "Houston.data.unityweb": 17962100,
+        "Houston.wasm.code.unityweb": 7468688,
+        "Houston.wasm.framework.unityweb": 92489,
+      },
+    };
+
+    window.mergedBlobUrls = {};
+    window.assetsReady = false;
+
+    async function mergeSplitFile(fileUrlBase, numParts = 2) {
+      const partUrls = Array.from({ length: numParts }, (_, i) => `${fileUrlBase}.part${i + 1}`);
+      try {
+        const responses = await Promise.all(partUrls.map((url) => fetch(url)));
+        if (responses.some((r) => !r.ok)) return null;
+        const parts = await Promise.all(responses.map((r) => r.arrayBuffer()));
+        return URL.createObjectURL(new Blob(parts, { type: "application/octet-stream" }));
+      } catch (error) {
+        return null;
+      }
+    }
+
+    function setupXHRInterceptor() {
+      if (window.xhrInterceptorInstalled) return;
+
+      const originalOpen = XMLHttpRequest.prototype.open;
+      const originalSend = XMLHttpRequest.prototype.send;
+
+      XMLHttpRequest.prototype.open = function (method, url, ...args) {
+        let finalUrl = url;
+        for (const [filename, blobUrl] of Object.entries(window.mergedBlobUrls)) {
+          if (url.includes(filename)) {
+            finalUrl = blobUrl;
+            break;
+          }
+        }
+        return originalOpen.call(this, method, finalUrl, ...args);
+      };
+
+      XMLHttpRequest.prototype.send = function (...args) {
+        const xhr = this;
+        if (!window.assetsReady) {
+          const checkReady = setInterval(() => {
+            if (window.assetsReady) {
+              clearInterval(checkReady);
+              originalSend.apply(xhr, args);
+            }
+          }, 50);
+          return;
+        }
+        return originalSend.apply(this, args);
+      };
+
+      window.xhrInterceptorInstalled = true;
+    }
+
+    async function prepareGameAssets() {
+      try {
+        window.assetsReady = false;
+        delete window.xhrInterceptorInstalled;
+        window.mergedBlobUrls = {};
+
+        setupXHRInterceptor();
+
+        for (const filename of ["Houston.data.unityweb", "Houston.wasm.code.unityweb"]) {
+          const blobUrl = await mergeSplitFile(filename, 2);
+          if (blobUrl) window.mergedBlobUrls[filename] = blobUrl;
+        }
+
+        window.assetsPrepared = true;
+        window.assetsReady = true;
+      } catch (error) {
+        window.assetsPrepared = false;
+        window.assetsReady = true;
+      }
+    }
+
+    prepareGameAssets();
+
+    /* hide our loading screen once the Unity canvas shows up */
+    (function () {
+      const boot = document.getElementById("boot");
+      const hint = document.getElementById("hint");
+      const started = Date.now();
+
+      const timer = setInterval(function () {
+        const canvas = document.querySelector("canvas");
+        if (canvas && canvas.width > 100) {
+          boot.classList.add("hide");
+          clearInterval(timer);
+        } else if (Date.now() - started > 60000) {
+          hint.textContent = "Still loading — this game downloads about 35 MB.";
+          clearInterval(timer);
+        }
+      }, 300);
+    })();
+  </script>
+
+  <script src="master-loader.js"></script>
+</body>
+</html>

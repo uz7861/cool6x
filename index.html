@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Cool6x — Play anything, right in your browser</title>
+  <meta name="description" content="A clean, fast library of browser games. No downloads, no sign-in — just pick a game and play." />
+  <meta name="theme-color" content="#08080d" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%237c5cff'/%3E%3Cpath d='M25 19l21 13-21 13z' fill='white'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="assets/css/style.css" />
+</head>
+<body>
+  <div class="bg-glow" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="topbar-inner wrap">
+      <a class="brand" href="index.html" aria-label="Cool6x home">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span>cool<span class="brand-zone">6x</span></span>
+      </a>
+
+      <label class="search">
+        <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <circle cx="11" cy="11" r="7"></circle>
+          <path d="m20 20-3.5-3.5"></path>
+        </svg>
+        <input id="search" type="search" placeholder="Search games" autocomplete="off" spellcheck="false" aria-label="Search games" />
+        <kbd>/</kbd>
+      </label>
+
+      <nav class="topnav" aria-label="Primary">
+        <a class="nav-link" href="#games">Browse</a>
+        <button class="btn btn-ghost btn-sm" id="admin-btn" type="button">⚙ Admin</button>
+        <button class="btn btn-ghost btn-sm" id="random-btn" type="button">🎲 Random</button>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="site-banner wrap" id="site-banner" hidden></div>
+
+    <section class="hero wrap">
+      <div class="hero-copy">
+        <span class="pill">● Free · no downloads · no sign-in</span>
+        <h1>Play anything,<br /><span class="grad">right in your browser.</span></h1>
+        <p>Hand-picked HTML5 games that load in a second and run anywhere. Pick one, hit play, and get on with your day.</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" id="hero-play" href="#games">▶ Play featured</a>
+          <a class="btn btn-ghost" href="#games">Browse all</a>
+        </div>
+      </div>
+
+      <div class="hero-art" aria-hidden="true">
+        <span class="art-tile" style="--a:#7c5cff;--as:rgba(124,92,255,.35)">🎯</span>
+        <span class="art-tile" style="--a:#2ee6c5;--as:rgba(46,230,197,.3)">🕹️</span>
+        <span class="art-tile" style="--a:#ff5c8a;--as:rgba(255,92,138,.3)">👾</span>
+        <span class="art-tile" style="--a:#ffb547;--as:rgba(255,181,71,.3)">🏆</span>
+        <span class="art-tile" style="--a:#4da3ff;--as:rgba(77,163,255,.3)">🚀</span>
+        <span class="art-tile" style="--a:#b06bff;--as:rgba(176,107,255,.3)">🎲</span>
+      </div>
+    </section>
+
+    <section class="section wrap" id="recent-section" hidden>
+      <div class="section-head">
+        <h2>Jump back in</h2>
+      </div>
+      <div class="grid" id="recent-grid"></div>
+    </section>
+
+    <section class="section wrap" id="games">
+      <div class="section-head">
+        <h2>Game library <span class="count" id="count"></span></h2>
+        <div class="chips" id="chips" aria-label="Filter by category"></div>
+      </div>
+
+      <div class="grid" id="grid"></div>
+
+      <div class="empty-state" id="empty" hidden>
+        <div class="empty-emoji">🕹️</div>
+        <h3>No games here yet</h3>
+        <p>Try a different search or category.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer-inner">
+      <span>Cool6x — games stay in your browser.</span>
+      <span class="footer-hint">Add a game: open <code>⚙ Admin</code>, or drop a folder in <code>/games</code> and list it in <code>assets/js/games.js</code>.</span>
+    </div>
+  </footer>
+
+  <script src="assets/js/games.js"></script>
+  <script src="assets/js/admin.js"></script>
+  <script src="assets/js/app.js"></script>
+</body>
+</html>

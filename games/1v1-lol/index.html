@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
+  <title>1v1.LOL</title>
+  <style>
+    html, body {
+      height: 100%;
+      margin: 0;
+      background: #000;
+      overflow: hidden;
+      font-family: "Segoe UI", system-ui, sans-serif;
+      color: #fff;
+    }
+
+    #gameContainer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      background: #000;
+    }
+
+    #gameContainer canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+    }
+
+    .loader {
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+      display: grid;
+      place-content: center;
+      justify-items: center;
+      gap: 18px;
+      padding: 24px;
+      text-align: center;
+      background:
+        radial-gradient(70% 55% at 50% 15%, rgba(255, 59, 48, 0.16), transparent 70%),
+        linear-gradient(180deg, #12121c, #07070d 70%);
+      transition: opacity 0.35s;
+    }
+
+    .loader.hide {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .wordmark {
+      font-size: clamp(2.4rem, 10vw, 5rem);
+      font-weight: 900;
+      font-style: italic;
+      letter-spacing: -0.04em;
+      line-height: 1;
+      text-shadow: 0 10px 40px rgba(255, 59, 48, 0.35);
+    }
+
+    .wordmark span {
+      color: #ff3b30;
+    }
+
+    .bar {
+      width: min(360px, 64vw);
+      height: 8px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.14);
+      overflow: hidden;
+    }
+
+    .bar i {
+      display: block;
+      height: 100%;
+      width: 0;
+      border-radius: 99px;
+      background: linear-gradient(90deg, #7c5cff, #ff3b30);
+      transition: width 0.2s ease;
+    }
+
+    .hint {
+      margin: 0;
+      font-size: 0.8rem;
+      letter-spacing: 0.04em;
+      color: #8b90a6;
+    }
+
+    .err {
+      display: none;
+      max-width: 36ch;
+      margin: 0;
+      font-size: 0.85rem;
+      line-height: 1.6;
+      color: #ff9d9d;
+    }
+  </style>
+</head>
+<body>
+  <div class="webgl-content">
+    <div id="gameContainer"></div>
+  </div>
+
+  <div class="loader" id="loader">
+    <div class="wordmark">1v1<span>.LOL</span></div>
+    <div class="bar"><i id="bar"></i></div>
+    <p class="hint" id="hint">Loading arena…</p>
+    <p class="err" id="err">
+      The game could not load. 1v1.LOL streams from a third-party CDN, so check your internet connection and reload.
+    </p>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/gh/n-101-1/1@main/2.7.js"></script>
+  <script>
+    var gameInstance;
+
+    const bar = document.getElementById("bar");
+    const loader = document.getElementById("loader");
+    const hint = document.getElementById("hint");
+    const err = document.getElementById("err");
+
+    function showError(message) {
+      err.style.display = "block";
+      hint.textContent = message || "Load failed";
+      bar.style.width = "100%";
+      bar.style.background = "#ff3b30";
+    }
+
+    function onProgress(instance, progress) {
+      bar.style.width = Math.round(progress * 100) + "%";
+      if (progress >= 1) loader.classList.add("hide");
+    }
+
+    function bootGame() {
+      if (typeof UnityLoader === "undefined") {
+        showError("Unity loader blocked — check your internet connection.");
+        return;
+      }
+
+      try {
+        gameInstance = UnityLoader.instantiate(
+          "gameContainer",
+          "https://cdn.jsdelivr.net/gh/n-101-1/1@main/2.7.json",
+          {
+            onProgress: onProgress,
+            Module: {
+              onRuntimeInitialized: function () {
+                loader.classList.add("hide");
+              }
+            }
+          }
+        );
+      } catch (error) {
+        showError(error.message);
+      }
+    }
+
+    if (document.readyState === "complete") bootGame();
+    else window.addEventListener("load", bootGame);
+
+    /* callbacks the Unity build calls from in-game ads */
+    function showAds() {
+      console.log("show ads");
+    }
+
+    function requestNewAd() {
+      unityAdFinishedCallback();
+    }
+
+    function unityAdFinishedCallback() {
+      try {
+        if (gameInstance) gameInstance.SendMessage("AdsManager", "OnWebCallback");
+      } catch (error) {
+        console.log(error);
+      }
+    }
+  </script>
+
+  <script src="https://cdn.jsdelivr.net/gh/n-101-1/1@main/1firebase-app.js"></script>
+  <script src="https://cdn.jsdelivr.net/gh/n-101-1/1@main/1firebase-auth.js"></script>
+  <script src="https://cdn.jsdelivr.net/gh/n-101-1/1@main/1firebase-firestore.js"></script>
+  <script src="https://cdn.jsdelivr.net/gh/n-101-1/1@main/1firebase.js"></script>
+  <script src="https://cdn.jsdelivr.net/gh/n-101-1/1@main/1login.js?v=2"></script>
+  <script src="https://cdn.jsdelivr.net/gh/n-101-1/1@main/1firestore.js"></script>
+
+  <script>
+    try {
+      initializeFireBase();
+    } catch (error) {
+      console.warn("Firebase init skipped:", error);
+    }
+  </script>
+</body>
+</html>

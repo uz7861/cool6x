@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
+  <title>Super Smash Bros.</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet" />
+  <style>
+    html, body {
+      height: 100%;
+      margin: 0;
+      background: #000;
+      overflow: hidden;
+      font-family: "Segoe UI", system-ui, sans-serif;
+    }
+
+    #wrap {
+      position: relative;
+      width: 100%;
+      height: 100%;
+    }
+
+    #game {
+      width: 100%;
+      height: 100%;
+    }
+
+    .start {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-content: center;
+      justify-items: center;
+      gap: 24px;
+      padding: 24px;
+      text-align: center;
+      background:
+        radial-gradient(80% 60% at 50% 0%, rgba(255, 180, 0, 0.16), transparent 70%),
+        linear-gradient(180deg, #131018, #07070d 70%);
+      cursor: pointer;
+    }
+
+    .title {
+      margin: 0;
+      font-family: "Press Start 2P", "Courier New", monospace;
+      font-size: clamp(1rem, 3.6vw, 1.7rem);
+      line-height: 1.6;
+      color: #fff;
+      text-shadow: 0 4px 0 #b5560a, 0 0 30px rgba(255, 180, 0, 0.45);
+    }
+
+    .subtitle {
+      margin: 0;
+      color: #9aa0b4;
+      font-size: clamp(0.7rem, 2.4vw, 0.85rem);
+      letter-spacing: 0.04em;
+    }
+
+    .play {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 16px 34px;
+      border: 0;
+      border-radius: 12px;
+      background: linear-gradient(180deg, #ffc94a, #ffb400 60%, #d18f00);
+      color: #2a1a00;
+      font-family: "Press Start 2P", "Courier New", monospace;
+      font-size: clamp(0.7rem, 2.6vw, 0.85rem);
+      letter-spacing: 0.06em;
+      box-shadow: 0 6px 0 #8a5d00, 0 18px 40px -12px rgba(255, 180, 0, 0.7);
+      cursor: pointer;
+      transition: transform 0.12s, box-shadow 0.12s;
+    }
+
+    .play:hover {
+      transform: translateY(-2px);
+    }
+
+    .play:active {
+      transform: translateY(3px);
+      box-shadow: 0 3px 0 #8a5d00;
+    }
+
+    .keys {
+      margin: 0;
+      max-width: 40ch;
+      color: #6f7590;
+      font-size: 0.76rem;
+      line-height: 1.7;
+      letter-spacing: 0.03em;
+    }
+
+    .error {
+      display: none;
+      max-width: 34ch;
+      margin: 0 auto;
+      color: #ff9d9d;
+      font-size: 0.82rem;
+      line-height: 1.6;
+    }
+  </style>
+</head>
+<body>
+  <div id="wrap">
+    <div id="game"></div>
+
+    <div class="start" id="start" role="button" tabindex="0" aria-label="Play Super Smash Bros.">
+      <h1 class="title">SUPER<br />SMASH BROS.</h1>
+      <p class="subtitle">Nintendo 64 · 1999</p>
+      <button class="play" type="button">▶ PLAY</button>
+      <p class="keys">
+        Arrow keys to move · Z / X to attack and jump · Enter to start · N64 emulation is heavy, so give it a moment to boot.
+      </p>
+      <p class="error" id="error">
+        The emulator could not load. This game streams from a third-party CDN, so check your internet connection and try again.
+      </p>
+    </div>
+  </div>
+
+  <script>
+    const startEl = document.getElementById("start");
+    let started = false;
+
+    function startGame() {
+      if (started) return;
+      started = true;
+
+      startEl.remove();
+
+      EJS_player = "#game";
+      EJS_core = "n64";
+      EJS_color = "#000000";
+      EJS_startOnLoaded = true;
+      EJS_pathtodata = "https://cdn.jsdelivr.net/gh/a456pur/seraph@81f551ca0aa8e3d6018d32d8ac5904ac9bc78f76/storage/emulatorjs/data";
+      EJS_gameUrl = "https://cdn.jsdelivr.net/gh/a456pur/seraph@ae2fcc6d6a9cd051654fcc0519080db1f79cf2a7/games/supersmashbros/supersmashbros.zip";
+
+      const loader = document.createElement("script");
+      loader.src = EJS_pathtodata + "/loader.js";
+      loader.onerror = showError;
+      document.body.appendChild(loader);
+    }
+
+    function showError() {
+      if (!document.querySelector(".start")) {
+        document.body.insertAdjacentHTML(
+          "beforeend",
+          '<div class="start" style="display:grid"><h1 class="title">SUPER<br>SMASH BROS.</h1>' +
+          '<p class="error" style="display:block">The emulator could not load. This game streams from a third-party CDN, so check your internet connection and try again.</p>' +
+          '<button class="play" type="button" onclick="location.reload()">↻ RETRY</button></div>'
+        );
+      }
+    }
+
+    startEl.addEventListener("click", startGame);
+    startEl.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        startGame();
+      }
+    });
+
+    window.addEventListener("keydown", (event) => {
+      if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "].includes(event.key)) {
+        event.preventDefault();
+      }
+    });
+  </script>
+</body>
+</html>

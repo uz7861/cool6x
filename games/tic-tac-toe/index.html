@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Tic Tac Toe</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body {
+      display: grid;
+      place-items: center;
+      padding: 18px;
+      background:
+        radial-gradient(60% 50% at 20% 0%, rgba(46, 230, 197, 0.12), transparent 70%),
+        radial-gradient(60% 50% at 90% 100%, rgba(124, 92, 255, 0.16), transparent 70%),
+        #0b0b14;
+      color: #f4f5fa;
+      font-family: "Segoe UI", system-ui, sans-serif;
+    }
+    .app { width: min(94vw, 360px); text-align: center; }
+    h1 { margin: 0 0 6px; font-size: 1.7rem; letter-spacing: -0.03em; }
+    .sub { margin: 0 0 20px; color: #989eb3; font-size: 0.85rem; }
+    .sub b { color: #c4b3ff; }
+    .board {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    .cell {
+      aspect-ratio: 1;
+      display: grid;
+      place-items: center;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.035);
+      color: #fff;
+      font: 800 2.5rem/1 "Segoe UI", system-ui, sans-serif;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, transform 0.15s;
+    }
+    .cell:hover:empty { background: rgba(255, 255, 255, 0.07); }
+    .cell.x { color: #c4b3ff; text-shadow: 0 0 24px rgba(124, 92, 255, 0.6); }
+    .cell.o { color: #2ee6c5; text-shadow: 0 0 24px rgba(46, 230, 197, 0.5); }
+    .cell.win { border-color: rgba(255, 209, 102, 0.6); background: rgba(255, 209, 102, 0.14); }
+    .foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 18px;
+    }
+    #status { font-size: 0.9rem; color: #989eb3; font-weight: 600; }
+    #status.win { color: #ffd166; }
+    button.reset {
+      height: 38px;
+      padding-inline: 16px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.06);
+      color: #f4f5fa;
+      font: 700 0.85rem inherit;
+      cursor: pointer;
+    }
+    button.reset:hover { background: rgba(255, 255, 255, 0.1); }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <h1>Tic Tac Toe</h1>
+    <p class="sub">You are <b>X</b> · the computer is O</p>
+
+    <div class="board" id="board"></div>
+
+    <div class="foot">
+      <span id="status">Your turn</span>
+      <button class="reset" id="reset" type="button">New round</button>
+    </div>
+  </div>
+
+  <script>
+    const LINES = [
+      [0, 1, 2], [3, 4, 5], [6, 7, 8],
+      [0, 3, 6], [1, 4, 7], [2, 5, 8],
+      [0, 4, 8], [2, 4, 6],
+    ];
+
+    const boardEl = document.getElementById("board");
+    const statusEl = document.getElementById("status");
+
+    let cells = Array(9).fill("");
+    let busy = false;
+
+    const buttons = Array.from({ length: 9 }, (_, i) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "cell";
+      btn.setAttribute("aria-label", "Cell " + (i + 1));
+      btn.addEventListener("click", () => play(i));
+      boardEl.appendChild(btn);
+      return btn;
+    });
+
+    function paint() {
+      buttons.forEach((btn, i) => {
+        btn.textContent = cells[i];
+        btn.classList.toggle("x", cells[i] === "X");
+        btn.classList.toggle("o", cells[i] === "O");
+        btn.classList.remove("win");
+      });
+    }
+
+    function winInfo(board) {
+      for (const line of LINES) {
+        const [a, b, c] = line;
+        if (board[a] && board[a] === board[b] && board[a] === board[c]) {
+          return { player: board[a], line: line };
+        }
+      }
+      return board.includes("") ? null : { player: "tie", line: [] };
+    }
+
+    function minimax(board, isComputer) {
+      const result = winInfo(board);
+      if (result) {
+        if (result.player === "O") return 10;
+        if (result.player === "X") return -10;
+        return 0;
+      }
+
+      let best = isComputer ? -Infinity : Infinity;
+
+      for (let i = 0; i < 9; i++) {
+        if (board[i]) continue;
+        board[i] = isComputer ? "O" : "X";
+        const score = minimax(board, !isComputer);
+        board[i] = "";
+        best = isComputer ? Math.max(best, score) : Math.min(best, score);
+      }
+
+      return best;
+    }
+
+    function computerMove() {
+      const options = [];
+      let bestScore = -Infinity;
+
+      for (let i = 0; i < 9; i++) {
+        if (cells[i]) continue;
+        cells[i] = "O";
+        const score = minimax(cells, false);
+        cells[i] = "";
+
+        if (score > bestScore) {
+          bestScore = score;
+          options.length = 0;
+          options.push(i);
+        } else if (score === bestScore) {
+          options.push(i);
+        }
+      }
+
+      return options[Math.floor(Math.random() * options.length)];
+    }
+
+    function finish(result) {
+      if (!result) return false;
+
+      if (result.player === "tie") {
+        statusEl.textContent = "It’s a draw";
+      } else if (result.player === "X") {
+        statusEl.textContent = "You win! 🎉";
+        statusEl.classList.add("win");
+      } else {
+        statusEl.textContent = "Computer wins";
+        statusEl.classList.add("win");
+      }
+
+      result.line.forEach((i) => buttons[i].classList.add("win"));
+      return true;
+    }
+
+    function play(index) {
+      if (busy || cells[index] || winInfo(cells)) return;
+
+      cells[index] = "X";
+      paint();
+      statusEl.classList.remove("win");
+
+      if (finish(winInfo(cells))) return;
+
+      busy = true;
+      statusEl.textContent = "Thinking…";
+
+      setTimeout(() => {
+        const move = computerMove();
+        if (typeof move === "number") cells[move] = "O";
+        paint();
+
+        busy = false;
+        if (!finish(winInfo(cells))) statusEl.textContent = "Your turn";
+      }, 260);
+    }
+
+    function newRound() {
+      cells = Array(9).fill("");
+      busy = false;
+      statusEl.textContent = "Your turn";
+      statusEl.classList.remove("win");
+      paint();
+    }
+
+    document.getElementById("reset").addEventListener("click", newRound);
+
+    newRound();
+  </script>
+</body>
+</html>

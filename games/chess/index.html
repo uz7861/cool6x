@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Chess</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body {
+      display: grid;
+      place-items: center;
+      padding: 18px;
+      background:
+        radial-gradient(60% 50% at 20% 0%, rgba(46, 230, 197, 0.12), transparent 70%),
+        radial-gradient(60% 50% at 90% 100%, rgba(124, 92, 255, 0.16), transparent 70%),
+        #0b0b14;
+      color: #f4f5fa;
+      font-family: "Segoe UI", system-ui, sans-serif;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+    .app { width: min(94vw, 430px); text-align: center; }
+    h1 { margin: 0 0 6px; font-size: 1.7rem; letter-spacing: -0.03em; }
+    .sub { margin: 0 0 14px; color: #989eb3; font-size: 0.85rem; }
+    .sub b { color: #c4b3ff; }
+
+    .modes { display: flex; gap: 8px; margin-bottom: 10px; }
+    .seg {
+      flex: 1;
+      height: 36px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.04);
+      color: #c9cede;
+      font: 700 0.8rem inherit;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s, border-color 0.15s;
+    }
+    .seg:hover { background: rgba(255, 255, 255, 0.08); }
+    .seg.on {
+      color: #fff;
+      border-color: rgba(196, 179, 255, 0.5);
+      background: linear-gradient(135deg, rgba(124, 92, 255, 0.55), rgba(46, 230, 197, 0.3));
+    }
+    .diff {
+      width: 100%;
+      height: 36px;
+      margin-bottom: 10px;
+      padding-inline: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.04);
+      color: #f4f5fa;
+      font: 600 0.82rem inherit;
+      cursor: pointer;
+    }
+    .diff[hidden] { display: none; }
+    .diff option { background: #15151f; color: #f4f5fa; }
+
+    .boardwrap { position: relative; }
+    .board {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      gap: 4px;
+      padding: 6px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+    .sq {
+      position: relative;
+      aspect-ratio: 1;
+      display: grid;
+      place-items: center;
+      border: 0;
+      border-radius: 7px;
+      padding: 0;
+      cursor: pointer;
+      font-size: clamp(1.25rem, 5.6vw, 1.9rem);
+      line-height: 1;
+      transition: background 0.12s, box-shadow 0.12s;
+    }
+    .sq.light { background: #c9c2df; }
+    .sq.dark { background: #756b9c; }
+    .sq.last { background: rgba(255, 209, 102, 0.75); }
+    .sq.sel { box-shadow: inset 0 0 0 3px #2ee6c5, 0 0 16px rgba(46, 230, 197, 0.55); }
+    .sq.check { background: #ff7a9c; }
+    .sq .dot {
+      position: absolute;
+      width: 26%;
+      height: 26%;
+      border-radius: 50%;
+      background: rgba(18, 16, 30, 0.4);
+    }
+    .sq .ring {
+      position: absolute;
+      inset: 8%;
+      border-radius: 50%;
+      border: 3px solid rgba(18, 16, 30, 0.45);
+    }
+    .piece { position: relative; z-index: 1; pointer-events: none; }
+    .piece.w { color: #ffffff; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45); }
+    .piece.b { color: #171226; text-shadow: 0 1px 2px rgba(255, 255, 255, 0.35); }
+
+    .foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 16px;
+    }
+    #status { font-size: 0.88rem; color: #989eb3; font-weight: 600; text-align: left; }
+    #status.win { color: #ffd166; }
+    .actions { display: flex; gap: 8px; }
+    button.act {
+      height: 38px;
+      padding-inline: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.06);
+      color: #f4f5fa;
+      font: 700 0.8rem inherit;
+      cursor: pointer;
+    }
+    button.act:hover { background: rgba(255, 255, 255, 0.1); }
+
+    .promo {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      border-radius: 16px;
+      background: rgba(8, 8, 14, 0.78);
+      backdrop-filter: blur(3px);
+    }
+    .promo[hidden] { display: none; }
+    .promo-card {
+      padding: 14px;
+      border-radius: 14px;
+      background: #15151f;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+    }
+    .promo-card p { margin: 0 0 10px; font-size: 0.8rem; color: #989eb3; font-weight: 700; }
+    .promo-row { display: flex; gap: 8px; }
+    .promo-row button {
+      width: 54px;
+      height: 54px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.06);
+      color: #f4f5fa;
+      font-size: 1.7rem;
+      line-height: 1;
+      cursor: pointer;
+    }
+    .promo-row button:hover { background: rgba(255, 255, 255, 0.12); }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <h1>Chess</h1>
+    <p class="sub" id="sub">Play a friend on one board, or take on the bot</p>
+
+    <div class="modes">
+      <button class="seg on" id="mode-bot" type="button">vs Bot</button>
+      <button class="seg" id="mode-2p" type="button">2 players</button>
+    </div>
+
+    <select class="diff" id="diff" aria-label="Bot difficulty">
+      <option value="1">Easy</option>
+      <option value="2" selected>Medium</option>
+      <option value="3">Hard</option>
+      <option value="4">Master</option>
+    </select>
+
+    <div class="boardwrap">
+      <div class="board" id="board"></div>
+      <div class="promo" id="promo" hidden>
+        <div class="promo-card">
+          <p>Promote to</p>
+          <div class="promo-row" id="promo-row"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="foot">
+      <span id="status">White to move</span>
+      <div class="actions">
+        <button class="act" id="undo" type="button">Undo</button>
+        <button class="act" id="reset" type="button">New game</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ---------- pieces and board state ---------- */
+    const GLYPH = { P: "♟", N: "♞", B: "♝", R: "♜", Q: "♛", K: "♚" };
+    const VALUE = { P: 100, N: 320, B: 330, R: 500, Q: 900, K: 20000 };
+    const START = [
+      "rnbqkbnr",
+      "pppppppp",
+      "........",
+      "........",
+      "........",
+      "........",
+      "PPPPPPPP",
+      "RNBQKBNR",
+    ];
+
+    const KNIGHT = [[-2, -1], [-2, 1], [-1, -2], [-1, 2], [1, -2], [1, 2], [2, -1], [2, 1]];
+    const KING = [[-1, -1], [-1, 0], [-1, 1], [0, -1], [0, 1], [1, -1], [1, 0], [1, 1]];
+    const DIAG = [[-1, -1], [-1, 1], [1, -1], [1, 1]];
+    const ORTHO = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+
+    const rowOf = (i) => i >> 3;
+    const colOf = (i) => i & 7;
+    const onBoard = (r, c) => r >= 0 && r < 8 && c >= 0 && c < 8;
+    const idx = (r, c) => r * 8 + c;
+    const other = (c) => (c === "w" ? "b" : "w");
+
+    function newGameState() {
+      const board = new Array(64).fill(null);
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          const ch = START[r][c];
+          if (ch === ".") continue;
+          const color = ch === ch.toUpperCase() ? "w" : "b";
+          board[idx(r, c)] = { c: color, t: ch.toUpperCase() };
+        }
+      }
+      return {
+        board: board,
+        turn: "w",
+        castling: { wK: true, wQ: true, bK: true, bQ: true },
+        ep: -1,
+        half: 0,
+        full: 1,
+      };
+    }
+
+    /* ---------- attack detection ---------- */
+    function isAttacked(st, sq, by) {
+      const b = st.board;
+      const r = rowOf(sq);
+      const c = colOf(sq);
+
+      // pawns
+      const pawnRow = by === "w" ? r + 1 : r - 1;
+      for (const dc of [-1, 1]) {
+        if (onBoard(pawnRow, c + dc)) {
+          const p = b[idx(pawnRow, c + dc)];
+          if (p && p.c === by && p.t === "P") return true;
+        }
+      }
+
+      // knights
+      for (const [dr, dc] of KNIGHT) {
+        if (!onBoard(r + dr, c + dc)) continue;
+        const p = b[idx(r + dr, c + dc)];
+        if (p && p.c === by && p.t === "N") return true;
+      }
+
+      // king
+      for (const [dr, dc] of KING) {
+        if (!onBoard(r + dr, c + dc)) continue;
+        const p = b[idx(r + dr, c + dc)];
+        if (p && p.c === by && p.t === "K") return true;
+      }
+
+      // sliding pieces
+      const slides = (dirs, types) => {
+        for (const [dr, dc] of dirs) {
+          let rr = r + dr;
+          let cc = c + dc;
+          while (onBoard(rr, cc)) {
+            const p = b[idx(rr, cc)];
+            if (p) {
+              if (p.c === by && types.includes(p.t)) return true;
+              break;
+            }
+            rr += dr;
+            cc += dc;
+          }
+        }
+        return false;
+      };
+
+      return slides(ORTHO, ["R", "Q"]) || slides(DIAG, ["B", "Q"]);
+    }
+
+    /* ---------- move generation ---------- */
+    function pushMove(out, from, to, extra) {
+      const m = { from: from, to: to };
+      if (extra) Object.assign(m, extra);
+      out.push(m);
+    }
+
+    function genPieceMoves(st, from, out) {
+      const b = st.board;
+      const p = b[from];
+      if (!p) return;
+      const color = p.c;
+      const r = rowOf(from);
+      const c = colOf(from);
+      const back = color === "w" ? -1 : 1;
+      const lastRank = color === "w" ? 0 : 7;
+
+      const addPawn = (to, extra) => {
+        if (rowOf(to) === lastRank) {
+          for (const promo of ["Q", "R", "B", "N"]) pushMove(out, from, to, Object.assign({ promo: promo }, extra));
+        } else {
+          pushMove(out, from, to, extra);
+        }
+      };
+
+      if (p.t === "P") {
+        const oneR = r + back;
+        if (onBoard(oneR, c) && !b[idx(oneR, c)]) {
+          addPawn(idx(oneR, c));
+          const twoR = r + back * 2;
+          const startRank = color === "w" ? 6 : 1;
+          if (r === startRank && onBoard(twoR, c) && !b[idx(twoR, c)]) pushMove(out, from, idx(twoR, c));
+        }
+        for (const dc of [-1, 1]) {
+          const rr = r + back;
+          const cc = c + dc;
+          if (!onBoard(rr, cc)) continue;
+          const target = b[idx(rr, cc)];
+          if (target && target.c !== color) addPawn(idx(rr, cc));
+          else if (!target && st.ep === idx(rr, cc)) pushMove(out, from, idx(rr, cc), { ep: true });
+        }
+        return;
+      }
+
+      if (p.t === "N" || p.t === "K") {
+        const steps = p.t === "N" ? KNIGHT : KING;
+        for (const [dr, dc] of steps) {
+          const rr = r + dr;
+          const cc = c + dc;
+          if (!onBoard(rr, cc)) continue;
+          const target = b[idx(rr, cc)];
+          if (!target || target.c !== color) pushMove(out, from, idx(rr, cc));
+        }
+
+        if (p.t === "K") {
+          const home = color === "w" ? 60 : 4;
+          if (from === home && !isAttacked(st, home, other(color))) {
+            const rights = st.castling;
+            const kingSideOk = color === "w" ? rights.wK : rights.bK;
+            const queenSideOk = color === "w" ? rights.wQ : rights.bQ;
+            const kRook = color === "w" ? 63 : 7;
+            const qRook = color === "w" ? 56 : 0;
+
+            if (kingSideOk && !b[home + 1] && !b[home + 2] && b[kRook] && b[kRook].t === "R" &&
+                !isAttacked(st, home + 1, other(color)) && !isAttacked(st, home + 2, other(color))) {
+              pushMove(out, from, home + 2, { castle: "K" });
+            }
+            if (queenSideOk && !b[home - 1] && !b[home - 2] && !b[home - 3] && b[qRook] && b[qRook].t === "R" &&
+                !isAttacked(st, home - 1, other(color)) && !isAttacked(st, home - 2, other(color))) {
+              pushMove(out, from, home - 2, { castle: "Q" });
+            }
+          }
+        }
+        return;
+      }
+
+      const dirs = p.t === "B" ? DIAG : p.t === "R" ? ORTHO : DIAG.concat(ORTHO);
+      for (const [dr, dc] of dirs) {
+        let rr = r + dr;
+        let cc = c + dc;
+        while (onBoard(rr, cc)) {
+          const target = b[idx(rr, cc)];
+          if (!target) {
+            pushMove(out, from, idx(rr, cc));
+          } else {
+            if (target.c !== color) pushMove(out, from, idx(rr, cc));
+            break;
+          }
+          rr += dr;
+          cc += dc;
+        }
+      }
+    }
+
+    function castlingRook(color, side) {
+      if (color === "w") return side === "K" ? [63, 61] : [56, 59];
+      return side === "K" ? [7, 5] : [0, 3];
+    }
+
+    function make(st, m) {
+      const b = st.board;
+      const moved = b[m.from];
+      const undo = {
+        from: m.from,
+        to: m.to,
+        moved: moved,
+        captured: b[m.to],
+        promo: m.promo || null,
+        castle: m.castle || null,
+        epSquare: -1,
+        epPiece: null,
+        castling: Object.assign({}, st.castling),
+        ep: st.ep,
+        half: st.half,
+        turn: st.turn,
+      };
+
+      if (m.ep) {
+        const capSq = idx(rowOf(m.from), colOf(m.to));
+        undo.epSquare = capSq;
+        undo.epPiece = b[capSq];
+        b[capSq] = null;
+      }
+
+      b[m.from] = null;
+      b[m.to] = m.promo ? { c: moved.c, t: m.promo } : moved;
+
+      if (m.castle) {
+        const pair = castlingRook(moved.c, m.castle);
+        b[pair[1]] = b[pair[0]];
+        b[pair[0]] = null;
+      }
+
+      // castling rights
+      const rights = st.castling;
+      if (moved.t === "K") {
+        if (moved.c === "w") { rights.wK = false; rights.wQ = false; }
+        else { rights.bK = false; rights.bQ = false; }
+      }
+      if (moved.t === "R") {
+        if (m.from === 63) rights.wK = false;
+        if (m.from === 56) rights.wQ = false;
+        if (m.from === 7) rights.bK = false;
+        if (m.from === 0) rights.bQ = false;
+      }
+      if (undo.captured && undo.captured.t === "R") {
+        if (m.to === 63) rights.wK = false;
+        if (m.to === 56) rights.wQ = false;
+        if (m.to === 7) rights.bK = false;
+        if (m.to === 0) rights.bQ = false;
+      }
+
+      // en passant square
+      st.ep = -1;
+      if (moved.t === "P" && Math.abs(rowOf(m.to) - rowOf(m.from)) === 2) {
+        st.ep = idx((rowOf(m.to) + rowOf(m.from)) / 2, colOf(m.from));
+      }
+
+      st.half = moved.t === "P" || undo.captured ? 0 : st.half + 1;
+      if (st.turn === "b") st.full += 1;
+      st.turn = other(st.turn);
+
+      return undo;
+    }
+
+    function unmake(st, u) {
+      const b = st.board;
+      b[u.from] = u.moved;
+      b[u.to] = u.captured;
+
+      if (u.epSquare >= 0) b[u.epSquare] = u.epPiece;
+
+      if (u.castle) {
+        const pair = castlingRook(u.moved.c, u.castle);
+        b[pair[0]] = b[pair[1]];
+        b[pair[1]] = null;
+      }
+
+      st.castling = u.castling;
+      st.ep = u.ep;
+      st.half = u.half;
+      st.turn = u.turn;
+      if (u.turn === "b") st.full -= 1;
+    }
+
+    function kingSquare(st, color) {
+      for (let i = 0; i < 64; i++) {
+        const p = st.board[i];
+        if (p && p.c === color && p.t === "K") return i;
+      }
+      return -1;
+    }
+
+    function pseudoMoves(st, color) {
+      const out = [];
+      for (let i = 0; i < 64; i++) {
+        const p = st.board[i];
+        if (p && p.c === color) genPieceMoves(st, i, out);
+      }
+      return out;
+    }
+
+    function legalMoves(st, color) {
+      const side = color || st.turn;
+      const out = [];
+      for (const m of pseudoMoves(st, side)) {
+        const u = make(st, m);
+        if (!isAttacked(st, kingSquare(st, side), other(side))) out.push(m);
+        unmake(st, u);
+      }
+      return out;
+    }
+
+    function inCheck(st, color) {
+      return isAttacked(st, kingSquare(st, color), other(color));
+    }
+
+    /* ---------- evaluation for the bot ---------- */
+    const PST = {
+      P: [0, 0, 0, 0, 0, 0, 0, 0, 50, 50, 50, 50, 50, 50, 50, 50, 10, 10, 20, 30, 30, 20, 10, 10, 5, 5, 10, 25, 25, 10, 5, 5, 0, 0, 0, 20, 20, 0, 0, 0, 5, -5, -10, 0, 0, -10, -5, 5, 5, 10, 10, -20, -20, 10, 10, 5, 0, 0, 0, 0, 0, 0, 0, 0],
+      N: [-50, -40, -30, -30, -30, -30, -40, -50, -40, -20, 0, 0, 0, 0, -20, -40, -30, 0, 10, 15, 15, 10, 0, -30, -30, 5, 15, 20, 20, 15, 5, -30, -30, 0, 15, 20, 20, 15, 0, -30, -30, 5, 10, 15, 15, 10, 5, -30, -40, -20, 0, 5, 5, 0, -20, -40, -50, -40, -30, -30, -30, -30, -40, -50],
+      B: [-20, -10, -10, -10, -10, -10, -10, -20, -10, 0, 0, 0, 0, 0, 0, -10, -10, 0, 5, 10, 10, 5, 0, -10, -10, 5, 5, 10, 10, 5, 5, -10, -10, 0, 10, 10, 10, 10, 0, -10, -10, 10, 10, 10, 10, 10, 10, -10, -10, 5, 0, 0, 0, 0, 5, -10, -20, -10, -10, -10, -10, -10, -10, -20],
+      R: [0, 0, 0, 0, 0, 0, 0, 0, 5, 10, 10, 10, 10, 10, 10, 5, -5, 0, 0, 0, 0, 0, 0, -5, -5, 0, 0, 0, 0, 0, 0, -5, -5, 0, 0, 0, 0, 0, 0, -5, -5, 0, 0, 0, 0, 0, 0, -5, -5, 0, 0, 0, 0, 0, 0, -5, 0, 0, 0, 5, 5, 0, 0, 0],
+      Q: [-20, -10, -10, -5, -5, -10, -10, -20, -10, 0, 0, 0, 0, 0, 0, -10, -10, 0, 5, 5, 5, 5, 0, -10, -5, 0, 5, 5, 5, 5, 0, -5, 0, 0, 5, 5, 5, 5, 0, -5, -10, 5, 5, 5, 5, 5, 0, -10, -10, 0, 5, 0, 0, 0, 0, -10, -20, -10, -10, -5, -5, -10, -10, -20],
+      K: [-30, -40, -40, -50, -50, -40, -40, -30, -30, -40, -40, -50, -50, -40, -40, -30, -30, -40, -40, -50, -50, -40, -40, -30, -30, -40, -40, -50, -50, -40, -40, -30, -20, -30, -30, -40, -40, -30, -30, -20, -10, -20, -20, -20, -20, -20, -20, -10, 20, 20, 0, 0, 0, 0, 20, 20, 20, 30, 10, 0, 0, 10, 30, 20],
+    };
+
+    function evaluate(st) {
+      let score = 0;
+      for (let i = 0; i < 64; i++) {
+        const p = st.board[i];
+        if (!p) continue;
+        const table = PST[p.t];
+        const pos = p.c === "w" ? i : (7 - rowOf(i)) * 8 + colOf(i);
+        const v = VALUE[p.t] + table[pos];
+        score += p.c === "w" ? v : -v;
+      }
+      return score;
+    }
+
+    let nodes = 0;
+    let deadline = 0;
+    let aborted = false;
+
+    function timeUp() {
+      if (aborted) return true;
+      if ((nodes & 511) === 0 && performance.now() > deadline) aborted = true;
+      return aborted;
+    }
+
+    function orderMoves(st, moves) {
+      return moves
+        .map((m) => {
+          const victim = st.board[m.to];
+          let s = victim ? VALUE[victim.t] * 10 - VALUE[st.board[m.from].t] : 0;
+          if (m.promo) s += VALUE[m.promo];
+          return { m: m, s: s };
+        })
+        .sort((a, b) => b.s - a.s)
+        .map((x) => x.m);
+    }
+
+    function quiesce(st, alpha, beta) {
+      nodes++;
+      if (timeUp()) return alpha;
+      const stand = evaluate(st) * (st.turn === "w" ? 1 : -1);
+      if (stand >= beta) return beta;
+      if (stand > alpha) alpha = stand;
+
+      const caps = orderMoves(st, pseudoMoves(st, st.turn).filter((m) => st.board[m.to] || m.ep || m.promo));
+      for (const m of caps) {
+        const u = make(st, m);
+        if (isAttacked(st, kingSquare(st, u.moved.c), other(u.moved.c))) {
+          unmake(st, u);
+          continue;
+        }
+        const score = -quiesce(st, -beta, -alpha);
+        unmake(st, u);
+        if (aborted) return alpha;
+        if (score >= beta) return beta;
+        if (score > alpha) alpha = score;
+      }
+      return alpha;
+    }
+
+    function negamax(st, depth, alpha, beta) {
+      nodes++;
+      if (timeUp()) return alpha;
+
+      const moves = legalMoves(st);
+      if (!moves.length) return inCheck(st, st.turn) ? -100000 - depth : 0;
+      if (depth === 0) return quiesce(st, alpha, beta);
+
+      for (const m of orderMoves(st, moves)) {
+        const u = make(st, m);
+        const score = -negamax(st, depth - 1, -beta, -alpha);
+        unmake(st, u);
+        if (aborted) return alpha;
+        if (score >= beta) return beta;
+        if (score > alpha) alpha = score;
+      }
+      return alpha;
+    }
+
+    function pickMove(st, depth, budget) {
+      nodes = 0;
+      aborted = false;
+      deadline = performance.now() + budget;
+
+      const rootMoves = orderMoves(st, legalMoves(st));
+      let best = rootMoves[0] || null;
+
+      for (let d = 1; d <= depth; d++) {
+        let alpha = -Infinity;
+        let localBest = null;
+        const shuffled = rootMoves.slice().sort(() => Math.random() - 0.5);
+
+        for (const m of shuffled) {
+          const u = make(st, m);
+          const score = -negamax(st, d - 1, -Infinity, -alpha);
+          unmake(st, u);
+          if (aborted) break;
+          if (score > alpha || !localBest) {
+            alpha = score;
+            localBest = m;
+          }
+        }
+
+        if (localBest && !aborted) best = localBest;
+        if (aborted || performance.now() > deadline) break;
+      }
+
+      return best;
+    }
+
+    /* ---------- board UI ---------- */
+    const boardEl = document.getElementById("board");
+    const statusEl = document.getElementById("status");
+    const diffEl = document.getElementById("diff");
+    const subEl = document.getElementById("sub");
+    const promoEl = document.getElementById("promo");
+    const promoRow = document.getElementById("promo-row");
+    const modeBotEl = document.getElementById("mode-bot");
+    const mode2pEl = document.getElementById("mode-2p");
+
+    let state = newGameState();
+    let history = [];
+    let selected = -1;
+    let legalForSelection = [];
+    let lastMove = null;
+    let mode = "bot";
+    let thinking = false;
+    let pendingPromo = null;
+    let gameOver = false;
+
+    const squares = [];
+    for (let i = 0; i < 64; i++) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "sq " + ((rowOf(i) + colOf(i)) % 2 === 0 ? "light" : "dark");
+      btn.setAttribute("aria-label", "Square " + "abcdefgh"[colOf(i)] + (8 - rowOf(i)));
+      btn.addEventListener("click", () => onSquare(i));
+      boardEl.appendChild(btn);
+      squares.push(btn);
+    }
+
+    function paint() {
+      const checkedKing = inCheck(state, state.turn) ? kingSquare(state, state.turn) : -1;
+
+      for (let i = 0; i < 64; i++) {
+        const sq = squares[i];
+        const piece = state.board[i];
+        sq.className = "sq " + ((rowOf(i) + colOf(i)) % 2 === 0 ? "light" : "dark");
+        sq.innerHTML = "";
+
+        if (piece) {
+          const span = document.createElement("span");
+          span.className = "piece " + piece.c;
+          span.textContent = GLYPH[piece.t];
+          sq.appendChild(span);
+        }
+
+        if (lastMove && (i === lastMove.from || i === lastMove.to)) sq.classList.add("last");
+        if (i === selected) sq.classList.add("sel");
+        if (i === checkedKing) sq.classList.add("check");
+
+        const target = legalForSelection.find((m) => m.to === i);
+        if (target) {
+          const marker = document.createElement("span");
+          marker.className = piece || target.ep ? "ring" : "dot";
+          sq.appendChild(marker);
+        }
+      }
+    }
+
+    function setStatus(text, win) {
+      statusEl.textContent = text;
+      statusEl.classList.toggle("win", Boolean(win));
+    }
+
+    function colorName(c) {
+      return c === "w" ? "White" : "Black";
+    }
+
+    function describeResult() {
+      const moves = legalMoves(state);
+      if (moves.length) {
+        if (inCheck(state, state.turn)) return colorName(state.turn) + " is in check";
+        return colorName(state.turn) + " to move";
+      }
+      if (inCheck(state, state.turn)) return colorName(other(state.turn)) + " wins by checkmate";
+      return "Draw — stalemate";
+    }
+
+    function checkEnd() {
+      if (legalMoves(state).length) return false;
+      gameOver = true;
+      const mate = inCheck(state, state.turn);
+      setStatus(mate ? colorName(other(state.turn)) + " wins by checkmate" : "Draw — stalemate", true);
+      return true;
+    }
+
+    function updateStatus() {
+      if (gameOver) return;
+      const text = describeResult();
+      setStatus(text, text.indexOf("check") > -1);
+    }
+
+    function choosePromotion(move) {
+      pendingPromo = move;
+      promoRow.innerHTML = "";
+      for (const t of ["Q", "R", "B", "N"]) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = GLYPH[t];
+        btn.setAttribute("aria-label", "Promote to " + t);
+        btn.addEventListener("click", () => {
+          promoEl.hidden = true;
+          const chosen = Object.assign({}, pendingPromo, { promo: t });
+          pendingPromo = null;
+          commit(chosen);
+        });
+        promoRow.appendChild(btn);
+      }
+      promoEl.hidden = false;
+    }
+
+    function botTurn() {
+      if (mode !== "bot" || state.turn !== "b" || gameOver) return;
+      thinking = true;
+      setStatus("Bot is thinking…");
+      const level = Number(diffEl.value);
+      window.setTimeout(() => {
+        const depth = level === 1 ? 1 : level === 2 ? 2 : level === 3 ? 3 : 4;
+        const budget = level <= 2 ? 500 : level === 3 ? 900 : 1600;
+        const moves = legalMoves(state);
+        let move = null;
+
+        if (moves.length) {
+          if (level === 1 && Math.random() < 0.35) {
+            move = moves[Math.floor(Math.random() * moves.length)];
+          } else {
+            move = pickMove(state, depth, budget) || moves[Math.floor(Math.random() * moves.length)];
+          }
+        }
+
+        thinking = false;
+        if (!move) {
+          checkEnd();
+          return;
+        }
+        commit(move);
+      }, 180);
+    }
+
+    function commit(move) {
+      history.push({ state: cloneState(state), lastMove: lastMove });
+      make(state, move);
+      lastMove = move;
+      selected = -1;
+      legalForSelection = [];
+      paint();
+
+      if (checkEnd()) return;
+      updateStatus();
+      if (mode === "bot" && state.turn === "b") botTurn();
+    }
+
+    function cloneState(st) {
+      return {
+        board: st.board.map((p) => (p ? { c: p.c, t: p.t } : null)),
+        turn: st.turn,
+        castling: Object.assign({}, st.castling),
+        ep: st.ep,
+        half: st.half,
+        full: st.full,
+      };
+    }
+
+    function onSquare(i) {
+      if (gameOver || thinking || pendingPromo) return;
+
+      const target = legalForSelection.find((m) => m.to === i);
+      if (target) {
+        if (target.promo) choosePromotion(target);
+        else commit(target);
+        return;
+      }
+
+      const piece = state.board[i];
+      const isHumanTurn = mode === "2p" || state.turn === "w";
+      if (piece && piece.c === state.turn && isHumanTurn) {
+        selected = i;
+        legalForSelection = legalMoves(state).filter((m) => m.from === i);
+      } else {
+        selected = -1;
+        legalForSelection = [];
+      }
+      paint();
+    }
+
+    function newGame() {
+      state = newGameState();
+      history = [];
+      selected = -1;
+      legalForSelection = [];
+      lastMove = null;
+      pendingPromo = null;
+      gameOver = false;
+      thinking = false;
+      promoEl.hidden = true;
+      paint();
+      updateStatus();
+    }
+
+    function undo() {
+      if (thinking || pendingPromo || !history.length) return;
+      const steps = mode === "bot" && history.length > 1 ? 2 : 1;
+      for (let k = 0; k < steps && history.length; k++) {
+        const prev = history.pop();
+        state = prev.state;
+        lastMove = prev.lastMove;
+      }
+      selected = -1;
+      legalForSelection = [];
+      gameOver = false;
+      paint();
+      updateStatus();
+    }
+
+    function setMode(next) {
+      mode = next;
+      modeBotEl.classList.toggle("on", mode === "bot");
+      mode2pEl.classList.toggle("on", mode === "2p");
+      diffEl.hidden = mode !== "bot";
+      subEl.textContent = mode === "bot"
+        ? "You are White · the bot plays Black"
+        : "Two players, one board · White starts";
+      newGame();
+      if (mode === "bot") botTurn();
+    }
+
+    modeBotEl.addEventListener("click", () => setMode("bot"));
+    mode2pEl.addEventListener("click", () => setMode("2p"));
+    document.getElementById("reset").addEventListener("click", newGame);
+    document.getElementById("undo").addEventListener("click", undo);
+    diffEl.addEventListener("change", () => {
+      if (mode === "bot") setStatus("Difficulty set to " + diffEl.options[diffEl.selectedIndex].text);
+    });
+
+    setMode("bot");
+  </script>
+</body>
+</html>

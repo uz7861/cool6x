@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Boxing Random</title>
+  <base href="https://119024126-764632107590020602.preview.editmysite.com/uploads/b/8156145-406603557540603200/files/" />
+  <link rel="stylesheet" href="style.css" type="text/css" />
+  <style>
+    html, body {
+      padding: 0;
+      margin: 0;
+      height: 100%;
+      overflow: hidden;
+      background: #0a0a0f;
+      color: #fff;
+      font-family: "Segoe UI", system-ui, sans-serif;
+      touch-action: none;
+    }
+
+    .boot {
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+      display: grid;
+      place-content: center;
+      justify-items: center;
+      gap: 16px;
+      text-align: center;
+      background:
+        radial-gradient(70% 55% at 50% 15%, rgba(226, 59, 59, 0.18), transparent 70%),
+        linear-gradient(180deg, #12121a, #07070d 70%);
+      transition: opacity 0.3s;
+    }
+
+    .boot.hide {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .title {
+      margin: 0;
+      font-size: clamp(1.6rem, 6vw, 2.6rem);
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      text-transform: uppercase;
+    }
+
+    .title span {
+      color: #ff5a4f;
+    }
+
+    .bar {
+      width: min(300px, 60vw);
+      height: 6px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.14);
+      overflow: hidden;
+    }
+
+    .bar i {
+      display: block;
+      width: 40%;
+      height: 100%;
+      border-radius: 99px;
+      background: linear-gradient(90deg, #ff5a4f, #ffb020);
+      animation: slide 1.1s ease-in-out infinite;
+    }
+
+    @keyframes slide {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(260%); }
+    }
+
+    .hint {
+      margin: 0;
+      font-size: 0.78rem;
+      letter-spacing: 0.04em;
+      color: #8b90a6;
+    }
+  </style>
+</head>
+<body>
+  <div class="boot" id="boot">
+    <p class="title">Boxing <span>Random</span></p>
+    <div class="bar"><i></i></div>
+    <p class="hint" id="hint">Loading game…</p>
+  </div>
+
+  <script src="box2d.wasm.js"></script>
+  <script src="scripts/supportcheck.js"></script>
+  <script src="scripts/offlineclient.js" type="module"></script>
+  <script src="scripts/main.js" type="module"></script>
+
+  <script>
+    (function () {
+      const boot = document.getElementById("boot");
+      const hint = document.getElementById("hint");
+      const started = Date.now();
+
+      const timer = setInterval(function () {
+        if (document.querySelector("canvas")) {
+          boot.classList.add("hide");
+          clearInterval(timer);
+        } else if (Date.now() - started > 25000) {
+          hint.textContent = "Still loading — the game streams from a third-party host.";
+          clearInterval(timer);
+        }
+      }, 250);
+    })();
+  </script>
+</body>
+</html>

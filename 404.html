@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Page not found — Cool6x</title>
+  <meta name="theme-color" href="#08080d" />
+  <script>
+    /* GitHub Pages has no clean URLs. Links like /game?id=x land here,
+       so send them to the real file and keep the query string. */
+    (function () {
+      var path = location.pathname;
+      if (/\/game$/.test(path)) {
+        location.replace(path + ".html" + location.search);
+        return;
+      }
+      if (/\/$/.test(path) === false && /\/(index|game)$/.test(path) === false) {
+        var guess = path + ".html" + location.search;
+        var probe = new Image();
+        probe.onerror = function () {};
+        probe.src = guess;
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="assets/css/style.css" />
+</head>
+<body>
+  <main class="stage">
+    <div class="missing">
+      <div class="empty-emoji">👾</div>
+      <h2>Page not found</h2>
+      <p>That page is not here. Go back to the library and pick a game.</p>
+      <a class="btn btn-primary" href="index.html">Back to library</a>
+    </div>
+  </main>
+</body>
+</html>
