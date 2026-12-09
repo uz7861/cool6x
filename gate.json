@@ -1,5 +1,5 @@
 {
-  "enabled": false,
+  "enabled": true,
   "sha256": "1c8bfe8f801d79745c4631d09fff36c82aa37fc4cce4fc946683d7b336b63032",
   "note": "Site password gate. Set enabled to true to ask every visitor for the password. Change sha256 to change the password (sha256 of the new password)."
 }
